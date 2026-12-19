@@ -9,6 +9,7 @@ Payments to SSH keys on Stellar testnet. Start with the README for what it does.
 | `npm ci` | no Rust needed |
 | `npm test` | all pass; needs `ssh-keygen`, no network |
 | `npm run typecheck` | no output |
+| `npm run build:web`, `npm run web` | static page in `web/dist`; `web` also serves it at http://127.0.0.1:8080 |
 | `npm run demo` | under 2 minutes, ends with "Done.", exit code 0; needs the network |
 | `npm run test:testnet` | ends with "All command checks passed on testnet." |
 | `stellar contract build` | Rust 1.100.1, target `wasm32v1-none`, Stellar CLI 30.0.1 |

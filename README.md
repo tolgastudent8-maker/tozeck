@@ -73,13 +73,11 @@ The contracts have no owner, fee, pause or upgrade function.
 
 ## Claim without installing anything from this repository
 
-A signature is all that is needed from the recipient. `claim --print` shows the text and this command:
+The web page in `web/` opens a claim link, shows the text to sign and gives one command for your terminal, which only uses `ssh-keygen`. You paste the signature back, the page verifies it and submits it. It never asks for a secret key and loads no scripts from elsewhere. It is not published yet; `npm run web` serves it at http://127.0.0.1:8080.
 
-```
-ssh-keygen -Y sign -n dotssh -f <path of your SSH key> claim.txt
-```
+This envelope was claimed that way on testnet: [216ec113...](https://stellar.expert/explorer/testnet/tx/216ec113dd053fffc90672ea55e591845195967d7713f7758e69e5178974307c).
 
-It creates `claim.txt.sig`, which anyone can submit.
+The page needs a Stellar address to send to. The account behind it does not have to exist yet. Without an address, use `claim --new-account <file>` from the command line.
 
 ## Security model
 
@@ -113,7 +111,8 @@ Measured on testnet on 19 December 2026 with this deployment.
 - A refund does not happen by itself. Someone has to trigger it.
 - The attempts to cheat in the demo are simulated. The payments, the claim and the refund are real testnet transactions.
 - Archived envelopes are covered by a contract test that emulates the network's automatic restoration. This was not tried on the live network.
-- So far it has only been run on Windows.
+- Signing and the unit tests run on Linux, macOS and Windows in CI, with a key file and through ssh-agent. The signatures made there are then checked by the contract tests. The demo itself has been run by hand on Windows.
+- Typing the passphrase of a key by hand was not tested. Signing with such a key was, with the passphrase supplied by a helper program.
 - Nobody outside the project has used it yet. It is not known how many people would be willing to claim with an SSH key.
 
 ## Development
@@ -124,10 +123,11 @@ npm run typecheck
 npm run test:testnet      every command against testnet, about a minute
 stellar contract build    must run before the contract tests
 cargo test --workspace
+npm run web               builds the web page and serves it locally
 npm run deploy            deploys the committed wasm to testnet, without Rust
 ```
 
-Code: `contracts/` (envelope and factory), `src/core`, `src/cli`, `deployments/testnet.json`. More for contributors and coding agents in [AGENTS.md](AGENTS.md).
+Code: `contracts/` (envelope and factory), `src/core` (shared by the command line and the web page), `src/cli`, `web/`, `deployments/testnet.json`. More for contributors and coding agents in [AGENTS.md](AGENTS.md).
 
 A first throwaway version of the contracts was written on 19 December 2026, during the submission period, and rewritten in this repository.
 

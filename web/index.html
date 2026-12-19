@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src https://api.github.com https://soroban-testnet.stellar.org https://friendbot.stellar.org">
+  <meta name="referrer" content="no-referrer">
+  <title>SSH envelope</title>
+  <meta name="description" content="Claim XLM that was sent to your GitHub name, with the SSH key you already have. Stellar testnet.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <a id="brand" href="./"></a>
+    <span>Stellar testnet. No real money, not audited.</span>
+  </header>
+  <noscript><p class="problem">This page computes everything in your browser and needs JavaScript.</p></noscript>
+
+  <main id="claim" hidden>
+    <div class="envelope">
+      <div class="letter">
+        <p class="stamp"><b id="amount">...</b><span id="stamp-note">loading</span></p>
+        <p class="for">For the owner of an SSH key of</p>
+        <h1><a id="login" rel="noreferrer"></a></h1>
+        <p id="state" role="status">Reading the envelope from the network...</p>
+        <dl>
+          <dt>Claim before</dt><dd id="deadline"></dd>
+          <dt>If nobody claims it</dt><dd>it can only go back to <code id="refund"></code></dd>
+          <dt>Envelope</dt><dd><a id="envelope" rel="noreferrer"></a></dd>
+        </dl>
+        <button id="reload" type="button" class="quiet">Check again</button>
+      </div>
+    </div>
+
+    <ol id="steps" hidden>
+      <li>
+        <h2>Where should the money go?</h2>
+        <form id="destination-form">
+          <label for="destination">Your Stellar address</label>
+          <input id="destination" autocomplete="off" spellcheck="false" maxlength="80" placeholder="G...">
+          <button type="submit">Use this address</button>
+        </form>
+        <p>The account does not have to exist yet or hold any XLM. Use one you control, <strong>not an exchange's deposit address</strong>: the payment has no memo, so an exchange may not be able to credit it.</p>
+        <details>
+          <summary>I have no Stellar address</summary>
+          <p>This page never creates or asks for secret keys. Either create an account in a Stellar wallet, or use the command line tool from the repository: its <code>claim --new-account</code> option creates one in a file that only you have.</p>
+        </details>
+        <p id="destination-problem" class="problem" role="alert" hidden></p>
+      </li>
+      <li id="sign" hidden>
+        <h2>Sign this text with your SSH key</h2>
+        <pre id="text" tabindex="0"></pre>
+        <p class="check">Before you sign: is the <code>to:</code> line your own address? <b id="to-check"></b></p>
+        <fieldset id="shells">
+          <legend>Your terminal</legend>
+          <label><input type="radio" name="shell" value="posix"> macOS or Linux</label>
+          <label><input type="radio" name="shell" value="powershell"> Windows PowerShell</label>
+          <label><input type="radio" name="shell" value="file"> Sign a downloaded file</label>
+        </fieldset>
+        <p id="download-line" hidden><button id="download" type="button">Download the text</button> and run this in the folder where you saved it. It creates <code id="sig-name"></code>; open that file and copy its content.</p>
+        <div class="command"><pre id="command" tabindex="0"></pre><button id="copy-command" type="button">Copy command</button></div>
+        <p>If your key is somewhere else, change the path after <code>-f</code>. <code>ssh-keygen</code> asks for your passphrase itself. These keys can open this envelope:</p>
+        <ul id="fingerprints"></ul>
+      </li>
+      <li id="finish" hidden>
+        <h2>Paste the signature</h2>
+        <form id="signature-form">
+          <label for="signature">Everything from BEGIN to END SSH SIGNATURE</label>
+          <textarea id="signature" rows="7" spellcheck="false" autocomplete="off" maxlength="5000" placeholder="-----BEGIN SSH SIGNATURE-----"></textarea>
+          <button type="submit">Check the signature</button>
+        </form>
+        <p id="signature-problem" class="problem" role="alert" hidden></p>
+        <div id="valid" hidden>
+          <p class="good">The signature is valid. It sends the money to <code id="valid-to"></code> and nowhere else.</p>
+          <button id="submit" type="button">Claim the money</button>
+          <p>A temporary testnet account in this page pays the network fee.</p>
+          <details>
+            <summary>Let someone else submit it</summary>
+            <p>Give this text to the sender, for example as a pull request comment. Whoever submits it cannot change the destination.</p>
+            <pre id="reply" tabindex="0"></pre>
+            <button id="copy-reply" type="button">Copy</button>
+          </details>
+        </div>
+        <p id="progress" role="status"></p>
+        <p id="submit-problem" class="problem" role="alert" hidden></p>
+      </li>
+    </ol>
+  </main>
+
+  <main id="home" hidden>
+    <div class="envelope">
+      <div class="letter">
+        <p class="stamp"><b>SSH</b><span>ed25519</span></p>
+        <h1>Send XLM to a GitHub name. They open it with their SSH key.</h1>
+        <form id="lookup-form">
+          <label for="name">Who can be paid? Enter a GitHub name</label>
+          <div class="row"><input id="name" autocomplete="off" spellcheck="false" maxlength="39" placeholder="octocat"><button type="submit">Check</button></div>
+        </form>
+        <div id="lookup" role="status"></div>
+        <p id="lookup-problem" class="problem" role="alert" hidden></p>
+      </div>
+    </div>
+
+    <section id="address-section" hidden>
+      <h2>Find an envelope address</h2>
+      <p>The address depends on the keys above, the refund address and the deadline. A name alone is not enough.</p>
+      <form id="address-form">
+        <label for="refund-input">Refund address</label>
+        <input id="refund-input" autocomplete="off" spellcheck="false" maxlength="80" placeholder="G...">
+        <label for="deadline-input">Deadline in UTC</label>
+        <input id="deadline-input" type="datetime-local" step="1">
+        <button type="submit">Show the address</button>
+      </form>
+      <p id="address-problem" class="problem" role="alert" hidden></p>
+      <div id="address-result" role="status"></div>
+    </section>
+
+    <section>
+      <h2>Did you get a claim link?</h2>
+      <form id="link-form">
+        <label for="link">Paste it here</label>
+        <div class="row"><input id="link" autocomplete="off" spellcheck="false" maxlength="8192" placeholder="#claim=..."><button type="submit">Open</button></div>
+      </form>
+      <p id="link-problem" class="problem" role="alert" hidden></p>
+    </section>
+
+    <section class="how">
+      <h2>What happens to the money</h2>
+      <dl>
+        <dt>Before the deadline</dt><dd>Any ed25519 key that was on the GitHub profile at the time of sending can send it to one address, by signing it with <code>ssh-keygen</code>.</dd>
+        <dt>From the deadline on</dt><dd>It can only go back to the refund address the sender chose. Anyone can trigger that.</dd>
+        <dt>To send</dt><dd>Use the command line tool from the repository. This page only reads and claims.</dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer>Version <code id="version"></code>. Factory contract <a id="factory" rel="noreferrer"></a>. Nothing you type here is sent anywhere except to GitHub and Stellar testnet.</footer>
+</body>
+</html>

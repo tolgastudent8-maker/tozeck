@@ -35,6 +35,7 @@ jobs:
           ssh -V
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build:web
       - name: Sign with a key file
         run: node scripts/make-fixture.ts fixtures/${{ matrix.os }}.json
       - name: Sign through ssh-agent
@@ -87,8 +88,12 @@ jobs:
         run: cargo test --workspace -- --nocapture
         env:
           SSHSIG_FIXTURES: ${{ runner.temp }}/signatures
-      - name: Compare this build with the committed wasm
-        run: sha256sum target/wasm32v1-none/release/*.wasm deployments/wasm/*.wasm
+      - name: This source builds exactly the committed and deployed wasm
+        run: |
+          for name in envelope envelope_factory; do
+            cmp "target/wasm32v1-none/release/$name.wasm" "deployments/wasm/$name.wasm"
+            grep -q "$(sha256sum "deployments/wasm/$name.wasm" | cut -d" " -f1)" deployments/testnet.json
+          done
 
   secrets:
     runs-on: ubuntu-latest
