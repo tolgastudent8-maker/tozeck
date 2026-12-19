@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { Keypair } from '@stellar/stellar-sdk';
 import { signText, temporaryKey } from '../cli/ssh.ts';
 import { formatXlm, parseXlm } from './amount.ts';
@@ -230,7 +231,7 @@ test('signatures: real ssh-keygen output', async (t) => {
   });
   await t.test('ssh-keygen that does not sign is an error, whatever it returns', () => {
     assert.throws(() => sign(text, `${key.path}-missing`), /no file/);
-    assert.throws(() => sign(text, new URL(import.meta.url).pathname.replace(/^\/(?=\w:)/, '')), /did not sign/);
+    assert.throws(() => sign(text, fileURLToPath(import.meta.url)), /did not sign/);
   });
 });
 
