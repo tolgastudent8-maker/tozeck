@@ -160,23 +160,24 @@ export class Chain {
     }
   }
 
-  #build(source: Account, operation: xdr.Operation): Transaction {
-    return new TransactionBuilder(source, { fee: MAX_INCLUSION_FEE, networkPassphrase: this.deployment.networkPassphrase })
+  #build(source: Account, operation: xdr.Operation, data?: xdr.SorobanTransactionData): Transaction {
+    const builder = new TransactionBuilder(source, { fee: MAX_INCLUSION_FEE, networkPassphrase: this.deployment.networkPassphrase })
       .addOperation(operation)
-      .setTimeout(TX_SECONDS)
-      .build();
+      .setTimeout(TX_SECONDS);
+    return (data ? builder.setSorobanData(data) : builder).build();
   }
 
-  send(signer: Keypair, operation: xdr.Operation): Promise<Receipt> {
-    return this.#send(signer, operation);
+  /** Any single Soroban operation. Used to deploy. */
+  send(signer: Keypair, operation: xdr.Operation, data?: xdr.SorobanTransactionData): Promise<Receipt> {
+    return this.#send(signer, operation, undefined, data);
   }
 
-  async #send(signer: Keypair, operation: xdr.Operation, beforeSend?: (hash: string) => void): Promise<Receipt> {
+  async #send(signer: Keypair, operation: xdr.Operation, beforeSend?: (hash: string) => void, data?: xdr.SorobanTransactionData): Promise<Receipt> {
     if (!(await this.accountExists(signer.publicKey()))) {
       throw new UserError(`The paying account ${signer.publicKey()} does not exist on ${this.deployment.network}.`);
     }
     const source = await this.#rpc(() => this.server.getAccount(signer.publicKey()));
-    const draft = this.#build(source, operation);
+    const draft = this.#build(source, operation, data);
     const simulated = await this.#rpc(() => this.server.simulateTransaction(draft));
     if (rpc.Api.isSimulationError(simulated)) throw rejected(simulated.error);
     const tx = rpc.assembleTransaction(draft, simulated).build();
