@@ -54,13 +54,15 @@ function onSubmit(formId: string, problemId: string, action: () => Promise<void>
   });
 }
 
-async function copy(button: HTMLElement, text: string): Promise<void> {
+async function copy(button: HTMLElement, source: HTMLElement): Promise<void> {
   const label = button.textContent;
   try {
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(source.textContent!);
     button.textContent = 'Copied';
   } catch {
-    button.textContent = 'Select the text and copy it';
+    // The browser refused. Select the text, so that one key press is enough.
+    getSelection()?.selectAllChildren(source);
+    button.textContent = 'Selected. Now press Ctrl+C or Cmd+C';
   }
   setTimeout(() => (button.textContent = label), 1800);
 }
@@ -306,8 +308,8 @@ input('signature').addEventListener('input', () => show('valid', false));
 $('shells').addEventListener('change', showCommand);
 $('download').addEventListener('click', download);
 $('reload').addEventListener('click', () => claim && void refresh(claim));
-$('copy-command').addEventListener('click', (e) => void copy(e.currentTarget as HTMLElement, $('command').textContent!));
-$('copy-reply').addEventListener('click', (e) => void copy(e.currentTarget as HTMLElement, $('reply').textContent!));
+$('copy-command').addEventListener('click', (e) => void copy(e.currentTarget as HTMLElement, $('command')));
+$('copy-reply').addEventListener('click', (e) => void copy(e.currentTarget as HTMLElement, $('reply')));
 $('submit').addEventListener('click', (e) => void attempt('submit-problem', e.currentTarget as HTMLButtonElement, submitClaim));
 addEventListener('hashchange', route);
 route();
