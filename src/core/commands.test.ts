@@ -22,7 +22,7 @@ for (const [shell, args, kind] of shells) {
   test(`the pasted command gives a valid signature in ${shell}`, async (t) => {
     const found = spawnSync(shell, [...args, 'exit 0']);
     if (found.error || found.status !== 0) return t.skip('not installed here');
-    if (kind === 'posix' && process.platform === 'win32') return t.skip('meant for macOS and Linux');
+    if ((kind === 'powershell') !== (process.platform === 'win32')) return t.skip('this command is for the other systems');
     const folder = mkdtempSync(path.join(tmpdir(), 'ssh envelope é '));
     const key = temporaryKey();
     t.after(() => {

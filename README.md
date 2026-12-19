@@ -26,7 +26,7 @@ npm ci
 npm run demo
 ```
 
-The demo took 47 seconds on 19 December 2026 (Windows 11). It uses temporary accounts and a temporary SSH key, and does not touch your `~/.ssh` folder.
+On 19 December 2026 the demo took 46 to 47 seconds on each of Windows, macOS and Linux. It uses temporary accounts and a temporary SSH key, and does not touch your `~/.ssh` folder.
 
 | what | contract ID / transaction | link |
 |---|---|---|
@@ -111,7 +111,7 @@ Measured on testnet on 19 December 2026 with this deployment.
 - A refund does not happen by itself. Someone has to trigger it.
 - The attempts to cheat in the demo are simulated. The payments, the claim and the refund are real testnet transactions.
 - Archived envelopes are covered by a contract test that emulates the network's automatic restoration. This was not tried on the live network.
-- Signing and the unit tests run on Linux, macOS and Windows in CI, with a key file and through ssh-agent. The signatures made there are then checked by the contract tests. The demo itself has been run by hand on Windows.
+- Signing and the unit tests run on Linux, macOS and Windows in CI, with a key file and through ssh-agent. The signatures made there are then checked by the contract tests. The demo and the testnet command checks have passed on all three as well, in a run started by hand on 19 December 2026.
 - Typing the passphrase of a key by hand was not tested. Signing with such a key was, with the passphrase supplied by a helper program.
 - Nobody outside the project has used it yet. It is not known how many people would be willing to claim with an SSH key.
 
