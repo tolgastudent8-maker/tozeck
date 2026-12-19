@@ -26,7 +26,7 @@ npm ci
 npm run demo
 ```
 
-On 19 December 2026 the demo took 46 to 49 seconds on Windows, macOS and Linux. It uses temporary accounts and a temporary SSH key, and does not touch your `~/.ssh` folder.
+On 19 December 2026 the demo took between 43 and 49 seconds on Windows, macOS and Linux. It uses temporary accounts and a temporary SSH key, and does not touch your `~/.ssh` folder.
 
 | what | contract ID / transaction | link |
 |---|---|---|
