@@ -1,19 +1,19 @@
-# dotssh (working name)
+# Tozeck
 
 Send XLM to a GitHub user. They claim it with the SSH key they already have, without signing up anywhere first. If they don't claim it in time, the money goes back to the refund address you chose when you sent it.
 
 **Stellar testnet only. Not audited.**
 
 ```
-[ 21 s] Three attempts to cheat, sent straight to the contract (simulated, not written to the ledger)
+[ 12 s] Three attempts to cheat, sent straight to the contract (simulated, not written to the ledger)
   REJECTED  changed destination            Error(Crypto, InvalidInput)
   REJECTED  another SSH key                Error(Crypto, InvalidInput)
   REJECTED  another envelope's signature   Error(Crypto, InvalidInput)
   envelope still holds 5 XLM
 
-[ 22 s] The genuine signature: deploy, verify, pay and create the account in one transaction
-  claimed  https://stellar.expert/explorer/testnet/tx/59b0beaeb5ca12d70d0e7e0fb8bf4a2f3838fe18811115a8d7aea6cb401e73f1
-  submitted by an unrelated account, which paid the 0.0207648 XLM fee
+[ 13 s] The genuine signature: deploy, verify, pay and create the account in one transaction
+  claimed  https://stellar.expert/explorer/testnet/tx/75c027f77a7940767d1a97fe22992c903dae93c7b4cc83b6020a05cd1b53efa9
+  submitted by an unrelated account, which paid the 0.0209602 XLM fee
   recipient now exists and has 5 XLM (1 XLM of it is the reserve of a new account)
 ```
 
@@ -26,14 +26,14 @@ npm ci
 npm run demo
 ```
 
-On 19 December 2026 the demo took 46 to 47 seconds on each of Windows, macOS and Linux. It uses temporary accounts and a temporary SSH key, and does not touch your `~/.ssh` folder.
+On 19 December 2026 the demo took 46 to 49 seconds on Windows, macOS and Linux. It uses temporary accounts and a temporary SSH key, and does not touch your `~/.ssh` folder.
 
 | what | contract ID / transaction | link |
 |---|---|---|
-| factory contract | `CBJTAS76DH35KZCXTCCJV76G7GHX5A7W7CXQXGI5VFV2T54XSH5TPD6B` | [open](https://stellar.expert/explorer/testnet/contract/CBJTAS76DH35KZCXTCCJV76G7GHX5A7W7CXQXGI5VFV2T54XSH5TPD6B) |
-| payment to an envelope that has no contract yet | `dd0fe646...` | [open](https://stellar.expert/explorer/testnet/tx/dd0fe64621e6a94e2078dd038e5c2c9d145f38e55c6bb51a996f02accec6fb00) |
-| claim with an `ssh-keygen` signature | `59b0beae...` | [open](https://stellar.expert/explorer/testnet/tx/59b0beaeb5ca12d70d0e7e0fb8bf4a2f3838fe18811115a8d7aea6cb401e73f1) |
-| refund of an unclaimed envelope | `8ed91a7d...` | [open](https://stellar.expert/explorer/testnet/tx/8ed91a7d31cc05319efd91f7f149cc71b711bc5f4b016c605c46a0917c40a786) |
+| factory contract | `CBUIJGOIBCLN7Z53R7GQGDUBMIFYAZIQ3LNQDCVKGO5LJMZFMXU7LIJO` | [open](https://stellar.expert/explorer/testnet/contract/CBUIJGOIBCLN7Z53R7GQGDUBMIFYAZIQ3LNQDCVKGO5LJMZFMXU7LIJO) |
+| payment to an envelope that has no contract yet | `2f674d03...` | [open](https://stellar.expert/explorer/testnet/tx/2f674d03c3a500ba74d0bc443c067592197be53b491ccc1a163a9e54f88cfc8f) |
+| claim with an `ssh-keygen` signature | `75c027f7...` | [open](https://stellar.expert/explorer/testnet/tx/75c027f77a7940767d1a97fe22992c903dae93c7b4cc83b6020a05cd1b53efa9) |
+| refund of an unclaimed envelope | `990200e4...` | [open](https://stellar.expert/explorer/testnet/tx/990200e4a51cfe4d05f2a0e349fe358b77447fa59125bada6170c698ddc9bb98) |
 
 ## Who it is for
 
@@ -43,6 +43,16 @@ It is not for everyone:
 
 - If you pay one person who answers you, ask for their address. That is simpler.
 - It only reaches people with an **ed25519** SSH key on GitHub. `check owner/repo` tells you in advance who that is. You still have to ask everyone else.
+
+How many people is that? Counted on 19 December 2026 with [research/key-share.ts](research/key-share.ts):
+
+| people | have an ed25519 key on GitHub |
+|---|---|
+| recent pull request authors of six Stellar repositories | 42 of 68 |
+| recent pull request authors of vite, ruff, home-assistant and godot | 63 of 160 |
+| owners of public repositories entered in this hackathon | 15 of 114 |
+
+The count cannot see keys that were never uploaded to GitHub, nor whether someone still has the private key.
 
 ## Commands
 
@@ -75,7 +85,7 @@ The contracts have no owner, fee, pause or upgrade function.
 
 The web page in `web/` opens a claim link, shows the text to sign and gives one command for your terminal, which only uses `ssh-keygen`. You paste the signature back, the page verifies it and submits it. It never asks for a secret key and loads no scripts from elsewhere. It is not published yet; `npm run web` serves it at http://127.0.0.1:8080.
 
-This envelope was claimed that way on testnet: [216ec113...](https://stellar.expert/explorer/testnet/tx/216ec113dd053fffc90672ea55e591845195967d7713f7758e69e5178974307c).
+This envelope was claimed that way on testnet: [a6ce2a0e...](https://stellar.expert/explorer/testnet/tx/a6ce2a0e7f96d9040a861c81fc7a807077d75860c503c6a94c72faed719260da).
 
 The page needs a Stellar address to send to. The account behind it does not have to exist yet. Without an address, use `claim --new-account <file>` from the command line.
 
@@ -98,10 +108,21 @@ Measured on testnet on 19 December 2026 with this deployment.
 |---|---|
 | fee of a claim, including the deployment of the envelope | 0.021 XLM |
 | fee of a refund, including the deployment | 0.021 XLM |
-| uploading the envelope code, once | 7.03 XLM |
-| extending the lifetime of the code and the factory to about 180 days, once | 226 XLM |
+| uploading the envelope code, once | 7.10 XLM |
+| extending the lifetime of the code and the factory to about 180 days, once | 226 XLM in a first deployment, 176 XLM when the factory code was already there |
 | keys per envelope | at most 50, tested in the contract tests |
 | smallest payment | 1 XLM |
+
+## Similar projects
+
+Pages read on 19 December 2026.
+
+| project | what it does | difference |
+|---|---|---|
+| [Fluence developer rewards](https://gist.github.com/folex/1323bcf2dd12d002916316cad466d519) | encrypts the key of a temporary Ethereum wallet to a person's GitHub SSH keys; they decrypt it and claim with a Merkle proof | there the SSH key decrypts; here it signs, the contract verifies that signature, and the address follows from the keys |
+| [Drips](https://docs.drips.network/get-support/claim-your-repository/) | holds money for a repository until its maintainers claim it | claiming there needs an Ethereum wallet, a `FUNDING.json` file in the repository and some ETH for the fee |
+
+We did not search everywhere, so there may be others.
 
 ## Honest limits
 
@@ -111,7 +132,7 @@ Measured on testnet on 19 December 2026 with this deployment.
 - A refund does not happen by itself. Someone has to trigger it.
 - The attempts to cheat in the demo are simulated. The payments, the claim and the refund are real testnet transactions.
 - Archived envelopes are covered by a contract test that emulates the network's automatic restoration. This was not tried on the live network.
-- Signing and the unit tests run on Linux, macOS and Windows in CI, with a key file and through ssh-agent. The signatures made there are then checked by the contract tests. The demo and the testnet command checks have passed on all three as well, in a run started by hand on 19 December 2026.
+- Signing and the unit tests run on Linux, macOS and Windows in CI, with a key file and through ssh-agent. The signatures made there are then checked by the contract tests. The demo and the testnet command checks have passed on all three as well, in runs started by hand on 19 December 2026.
 - Typing the passphrase of a key by hand was not tested. Signing with such a key was, with the passphrase supplied by a helper program.
 - Nobody outside the project has used it yet. It is not known how many people would be willing to claim with an SSH key.
 
@@ -127,7 +148,7 @@ npm run web               builds the web page and serves it locally
 npm run deploy            deploys the committed wasm to testnet, without Rust
 ```
 
-Code: `contracts/` (envelope and factory), `src/core` (shared by the command line and the web page), `src/cli`, `web/`, `deployments/testnet.json`. More for contributors and coding agents in [AGENTS.md](AGENTS.md).
+Code: `contracts/` (envelope and factory), `src/core` (shared by the command line and the web page), `src/cli`, `web/`, `research/`, `deployments/testnet.json`. More for contributors and coding agents in [AGENTS.md](AGENTS.md).
 
 A first throwaway version of the contracts was written on 19 December 2026, during the submission period, and rewritten in this repository.
 

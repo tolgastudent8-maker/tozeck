@@ -1,21 +1,21 @@
 {
   "network": "testnet",
-  "factory": "CBJTAS76DH35KZCXTCCJV76G7GHX5A7W7CXQXGI5VFV2T54XSH5TPD6B",
+  "factory": "CBUIJGOIBCLN7Z53R7GQGDUBMIFYAZIQ3LNQDCVKGO5LJMZFMXU7LIJO",
   "site": null,
-  "name": "dotssh",
-  "envelopeWasmSha256": "3e3eaa423b3c732f69765b15ac82e23e16cd813eb88f59679c46c5e0a3271b5e",
+  "name": "tozeck",
+  "envelopeWasmSha256": "34ee949b1233470b1b02ac60f9855b8eb810bb5c367661292a91ed941c9ee080",
   "factoryWasmSha256": "3bfa7beafd41b4e521dca46dc58950fc63c27fbafe314848a4594f8f863c8d90",
-  "deployedAt": "2026-12-19T12:43:26.439Z",
+  "deployedAt": "2026-12-19T13:39:41.247Z",
   "transactions": {
-    "uploadEnvelope": "c0bbe62fd3bd67c9d9b44b65d48dfaa511a9b6c7af17af9a302a47336d609de4",
-    "uploadFactory": "26912333257c96d9be2a74dcd3a232ceb8d61f24c1a5956ba12e987d229e0c18",
-    "createFactory": "d29bb3f478d347cb7987f7abd4387c2553c73a73ed3ab3459be581aee3f16ae7",
-    "extendLifetime": "0be5df60e3fa123450624de6f69efd40daa17f5bc1c3d1b2ecc84c6d7de0f360"
+    "uploadEnvelope": "6dabbbe67afd3486715c900c65b3f6a90cd17c7a2ef69aaf52f4eae7d9a385dc",
+    "uploadFactory": "870b65a03d547576b1b317d93bf1a1f579c260169ce7315d9996c8de32e0609f",
+    "createFactory": "d787669919879dcd40fb4e14a0be586844c40e1d28abc0da2dbe4c36ce35966c",
+    "extendLifetime": "017607ac965a16c162b312cceacf015dfa7ceff69eabf4f385003523b117cc0b"
   },
   "feesInStroops": {
-    "uploadEnvelope": "70283281",
-    "uploadFactory": "21048925",
-    "createFactory": "123096",
-    "extendLifetime": "2258776914"
+    "uploadEnvelope": "70980595",
+    "uploadFactory": "9248",
+    "createFactory": "124268",
+    "extendLifetime": "1756272449"
   }
 }

@@ -15,5 +15,5 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "scripts", "web/src"]
+  "include": ["src", "scripts", "research", "web/src"]
 }
