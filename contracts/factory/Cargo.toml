@@ -1,6 +1,6 @@
 [package]
-name = "dotssh-factory"
-version = "0.0.0"
+name = "envelope-factory"
+version = "0.1.0"
 edition = "2021"
 publish = false
 
@@ -10,3 +10,10 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ed25519-dalek = "2"
+hex = "0.4"
+serde_json = "1"
+sha2 = "0.10"
