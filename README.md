@@ -6,6 +6,8 @@ For open source maintainers and sponsors who want to pay someone whose Stellar a
 
 ![A test payment on the web page: 5 XLM arrive in an envelope, a stranger's claim is rejected, the owner signs with ssh-keygen and gets the money](docs/claim.gif)
 
+[Watch the video](https://youtu.be/x2kbWgtwPEs) (under two minutes)
+
 1. **You send.** Tozeck reads the ed25519 keys on their GitHub profile and pays an *envelope*: a contract address that only those keys can open.
 2. **They sign.** You post the claim link on their pull request. They sign a five-line text with `ssh-keygen`. Their private key stays on their computer.
 3. **The contract pays.** One transaction deploys the envelope, verifies the SSH signature on-chain and pays. If the recipient's Stellar account does not exist, the payment creates it ([CAP-73](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0073.md), new in Protocol 26).
