@@ -98,6 +98,9 @@ button {
 }
 .row button { margin: 0; }
 button.quiet { background: none; color: var(--blue); border-color: var(--line); }
+.actions { display: flex; flex-wrap: wrap; gap: 0 10px; }
+#steal-result strong { color: var(--red); }
+#share { padding-bottom: 0; }
 button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 3px solid var(--red-fill); outline-offset: 2px; }
 pre { margin: 12px 0; padding: 14px 16px; overflow-x: auto; background: var(--field); border: 1px solid var(--line); border-radius: 4px; line-height: 1.6; }

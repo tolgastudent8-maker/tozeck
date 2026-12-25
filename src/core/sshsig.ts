@@ -58,15 +58,14 @@ export function parseSignature(armored: string): SshSignature {
   return { publicKey, namespace: text(namespace), hashAlgorithm: text(hashAlgorithm), signature };
 }
 
-async function verifies(sig: SshSignature, text: string): Promise<boolean> {
+/** What an SSH key really signs: not the text itself, but this wrapper around its hash. */
+export async function signedBytes(text: string, namespace: string = NAME, hashAlgorithm = 'sha512'): Promise<Uint8Array> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-512', utf8(text)));
-  const signed = concat(
-    MAGIC,
-    sshString(utf8(sig.namespace)),
-    sshString(new Uint8Array()),
-    sshString(utf8(sig.hashAlgorithm)),
-    sshString(digest),
-  );
+  return concat(MAGIC, sshString(utf8(namespace)), sshString(new Uint8Array()), sshString(utf8(hashAlgorithm)), sshString(digest));
+}
+
+async function verifies(sig: SshSignature, text: string): Promise<boolean> {
+  const signed = await signedBytes(text, sig.namespace, sig.hashAlgorithm);
   return Keypair.fromPublicKey(StrKey.encodeEd25519PublicKey(sig.publicKey)).verify(signed, sig.signature);
 }
 

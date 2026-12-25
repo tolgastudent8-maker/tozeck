@@ -30,9 +30,21 @@
           <dt>If nobody claims it</dt><dd>it can only go back to <code id="refund"></code></dd>
           <dt>Envelope</dt><dd><a id="envelope" rel="noreferrer"></a></dd>
         </dl>
-        <button id="reload" type="button" class="quiet">Check again</button>
+        <div class="actions">
+          <span id="actions" hidden><button id="go-claim" type="button">Claim</button> <button id="steal" type="button" class="quiet">Try to steal it</button></span>
+          <button id="reload" type="button" class="quiet">Check again</button>
+        </div>
+        <p id="steal-result" role="status"></p>
+        <p id="steal-problem" class="problem" role="alert" hidden></p>
       </div>
     </div>
+
+    <section id="share" hidden>
+      <h2>Sent. The money is already in the envelope.</h2>
+      <p><a id="sent-link" rel="noreferrer"></a>. The recipient has not been told. To pay someone for real work you would post this link on their pull request. The link alone opens nothing, only their SSH key does:</p>
+      <div class="command"><pre id="share-link" tabindex="0"></pre><button id="copy-share" type="button">Copy link</button></div>
+      <p>Is it your own name? Then claim it below.</p>
+    </section>
 
     <ol id="steps" hidden>
       <li>
@@ -41,11 +53,12 @@
           <label for="destination">Your Stellar address</label>
           <input id="destination" autocomplete="off" spellcheck="false" maxlength="80" placeholder="G...">
           <button type="submit">Use this address</button>
+          <button id="throwaway" type="button" class="quiet">Just testing: use a throwaway address</button>
         </form>
         <p>The account does not have to exist yet or hold any XLM. Use one you control, <strong>not an exchange's deposit address</strong>: the payment has no memo, so an exchange may not be able to credit it.</p>
         <details>
           <summary>I have no Stellar address</summary>
-          <p>This page never creates or asks for secret keys. Either create an account in a Stellar wallet, or use the command line tool from the repository: its <code>claim --new-account</code> option creates one in a file that only you have.</p>
+          <p>To see how it works, use a throwaway address. Nobody keeps its key, so the test money ends there. This page never asks for a secret key. To keep the money, either create an account in a Stellar wallet, or use the command line tool from the repository: its <code>claim --new-account</code> option creates one in a file that only you have.</p>
         </details>
         <p id="destination-problem" class="problem" role="alert" hidden></p>
       </li>
@@ -60,6 +73,7 @@
           <label><input type="radio" name="shell" value="file"> Sign a downloaded file</label>
         </fieldset>
         <p id="download-line" hidden><button id="download" type="button">Download the text</button> and run this in the folder where you saved it. It creates <code id="sig-name"></code>; open that file and copy its content.</p>
+        <p><strong>Your private key stays on your computer.</strong> The command writes the text above to a file, signs it with <code>ssh-keygen</code> and prints the signature. This page only receives the signature, which is valid for this envelope and this address and for nothing else.</p>
         <div class="command"><pre id="command" tabindex="0"></pre><button id="copy-command" type="button">Copy command</button></div>
         <p>If your key is somewhere else, change the path after <code>-f</code>. <code>ssh-keygen</code> asks for your passphrase itself. These keys can open this envelope:</p>
         <ul id="fingerprints"></ul>
@@ -96,9 +110,27 @@
         <h1>Send XLM to a GitHub name. They open it with their SSH key.</h1>
         <form id="lookup-form">
           <label for="name">Who can be paid? Enter a GitHub name</label>
-          <div class="row"><input id="name" autocomplete="off" spellcheck="false" maxlength="39" placeholder="octocat"><button type="submit">Check</button></div>
+          <div class="row"><input id="name" autocomplete="off" spellcheck="false" maxlength="39" placeholder="your GitHub name"><button type="submit">Check</button></div>
         </form>
         <div id="lookup" role="status"></div>
+        <div id="try" hidden>
+          <p id="try-text"></p>
+          <button id="try-send" type="button">Send them 5 test XLM now</button>
+          <p id="try-progress" role="status"></p>
+          <p id="try-problem" class="problem" role="alert" hidden></p>
+        </div>
+        <details>
+          <summary>No ed25519 key on GitHub? Try it with a throwaway key</summary>
+          <p>Run this in a terminal and press Enter twice when it asks for a passphrase. It creates two files in the current folder and does not touch your other keys.</p>
+          <pre tabindex="0">ssh-keygen -t ed25519 -f ./tozeck-try</pre>
+          <form id="test-key-form">
+            <label for="test-key">Paste the line from <code>tozeck-try.pub</code></label>
+            <input id="test-key" autocomplete="off" spellcheck="false" maxlength="800" placeholder="ssh-ed25519 AAAA...">
+            <button type="submit">Send 5 test XLM to this key</button>
+          </form>
+          <p id="test-key-progress" role="status"></p>
+          <p id="test-key-problem" class="problem" role="alert" hidden></p>
+        </details>
         <p id="lookup-problem" class="problem" role="alert" hidden></p>
       </div>
     </div>
@@ -131,7 +163,21 @@
       <dl>
         <dt>Before the deadline</dt><dd>Any ed25519 key that was on the GitHub profile at the time of sending can send it to one address, by signing it with <code>ssh-keygen</code>.</dd>
         <dt>From the deadline on</dt><dd>It can only go back to the refund address the sender chose. Anyone can trigger that.</dd>
-        <dt>To send</dt><dd>Use the command line tool from the repository. This page only reads and claims.</dd>
+        <dt>To send your own XLM</dt><dd>Use the command line tool from the repository. This page only sends test money from an account it makes for that.</dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Check it on the ledger</h2>
+      <p>Transactions from our own test runs on 19 and 25 December 2026. The refused ones are on the ledger as failed.</p>
+      <dl>
+        <dt>Payment to an envelope that had no contract yet</dt><dd><a href="https://stellar.expert/explorer/testnet/tx/2f674d03c3a500ba74d0bc443c067592197be53b491ccc1a163a9e54f88cfc8f" rel="noreferrer">2f674d03...</a></dd>
+        <dt>Claim with an SSH signature</dt><dd><a href="https://stellar.expert/explorer/testnet/tx/75c027f77a7940767d1a97fe22992c903dae93c7b4cc83b6020a05cd1b53efa9" rel="noreferrer">75c027f7...</a></dd>
+        <dt>Claim on this page</dt><dd><a href="https://stellar.expert/explorer/testnet/tx/ecffdc7967f874bcda0f4f1c18d307c178d3036db72bb74f638e65ffbd1f8428" rel="noreferrer">ecffdc79...</a></dd>
+        <dt>Refund after the deadline</dt><dd><a href="https://stellar.expert/explorer/testnet/tx/990200e4a51cfe4d05f2a0e349fe358b77447fa59125bada6170c698ddc9bb98" rel="noreferrer">990200e4...</a></dd>
+        <dt>Refused: changed destination</dt><dd><a href="https://stellar.expert/explorer/testnet/tx/c83844101d4b44459d760781ce61cde6a15ae3bf749e573e2ab2d445163ed64f" rel="noreferrer">c8384410...</a></dd>
+        <dt>Refused: another SSH key</dt><dd><a href="https://stellar.expert/explorer/testnet/tx/1269b02afd0d85b27e20dccfb42b835420bcf71189bc23b6439c9069836886f0" rel="noreferrer">1269b02a...</a></dd>
+        <dt>Refused: signature for another envelope</dt><dd><a href="https://stellar.expert/explorer/testnet/tx/3ce007e19cf0be3a282926cad8746fe021c1fc999c99d59210c7af0e9711e99b" rel="noreferrer">3ce007e1...</a></dd>
       </dl>
     </section>
   </main>

@@ -8,7 +8,7 @@ import { type CheckedSignature, type ClaimText, checkSignature } from './sshsig.
 import { type Terms, checkAddress, checkTerms, envelopeAddress } from './terms.ts';
 
 export interface Claim {
-  /** GitHub name, for display only. It proves nothing. */
+  /** GitHub name, for display only. It proves nothing. Empty for a pasted test key. */
   login: string;
   terms: Terms;
   /** Always recomputed from the terms and this copy's own factory. */
@@ -56,7 +56,7 @@ export function decodeClaim(input: string, d: Deployment): Claim {
   const { u: login, k: keys, r: refund, d: deadline, e: expected } = json;
   if (typeof login !== 'string' || typeof refund !== 'string' || typeof deadline !== 'number') throw damaged();
   if (!Array.isArray(keys) || !keys.every((k) => typeof k === 'string')) throw damaged();
-  checkLogin(login);
+  if (login !== '') checkLogin(login);
   const terms = checkTerms({
     keys: keys.map((k) => toHex(fromBase64Url(k) ?? new Uint8Array())),
     refund,

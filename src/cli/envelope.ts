@@ -16,7 +16,7 @@ export async function status(link: string, chain: Chain): Promise<void> {
   const state = await chain.envelopeState(claim.envelope);
   print(describeState(state, claim.terms.deadline));
   printFields([
-    ['for', `github.com/${claim.login} (${claim.terms.keys.length} key(s))`],
+    ['for', `${claim.login ? `github.com/${claim.login}` : 'a pasted test key'} (${claim.terms.keys.length} key(s))`],
     ['deadline', formatTime(claim.terms.deadline)],
     ['then back to', claim.terms.refund],
     ['envelope', contractUrl(claim.envelope)],

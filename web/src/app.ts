@@ -1,21 +1,25 @@
-// The web page: look people up, and claim an envelope without installing anything.
-// It never asks for, creates or stores a secret of the visitor.
-import { formatXlm } from '../../src/core/amount.ts';
+// The web page: look people up, send them test XLM, and claim an envelope without installing anything.
+// It never asks for a secret. The test accounts it makes for fees are forgotten when it closes.
+import { Keypair } from '@stellar/stellar-sdk';
+import { XLM, formatXlm } from '../../src/core/amount.ts';
 import { NAME } from '../../src/core/brand.ts';
 import { Chain, contractUrl, phase, txUrl } from '../../src/core/chain.ts';
 import { signCommands } from '../../src/core/commands.ts';
 import { TESTNET } from '../../src/core/deployment.ts';
 import { UserError } from '../../src/core/errors.ts';
 import { LOOKUP_TEXT, type Lookup, lookupFromBrowser } from '../../src/core/github.ts';
-import { fingerprint } from '../../src/core/keys.ts';
-import { type Claim, type SignedClaim, claimTextFor, decodeClaim, encodeReply, signedClaim } from '../../src/core/link.ts';
-import { claimText, keyBytes } from '../../src/core/sshsig.ts';
+import { fingerprint, parseKeys } from '../../src/core/keys.ts';
+import { type Claim, type SignedClaim, claimTextFor, decodeClaim, encodeClaim, encodeReply, signedClaim } from '../../src/core/link.ts';
+import { claimText, keyBytes, signedBytes } from '../../src/core/sshsig.ts';
 import { checkTerms, envelopeAddress } from '../../src/core/terms.ts';
 import { describeState, formatTime } from '../../src/core/text.ts';
 
 declare const BUILD_VERSION: string;
 
 const chain = new Chain(TESTNET);
+const TEST_AMOUNT = 5n * XLM;
+/** The key file that the instructions for people without a key on GitHub create. */
+const TEST_KEY = './tozeck-try';
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -89,13 +93,25 @@ async function openClaim(target: Claim): Promise<void> {
   signed = null;
   show('home', false);
   show('claim');
-  for (const id of ['steps', 'sign', 'finish', 'valid', 'destination-problem', 'signature-problem', 'submit-problem']) show(id, false);
+  for (const id of ['steps', 'sign', 'finish', 'valid', 'share', 'steal-problem', 'destination-problem', 'signature-problem', 'submit-problem']) show(id, false);
   show('signature-form');
   $('progress').replaceChildren();
+  $('steal-result').replaceChildren();
   input('signature').value = '';
-  setLink('login', target.login, `https://github.com/${target.login}`);
-  // Lets a long name start on its own line on a phone.
-  $('login').prepend('github.com/', document.createElement('wbr'));
+  if (target.login) {
+    setLink('login', target.login, `https://github.com/${target.login}`);
+    // Lets a long name start on its own line on a phone.
+    $('login').prepend('github.com/', document.createElement('wbr'));
+  } else {
+    $('login').textContent = 'your test key';
+    $('login').removeAttribute('href');
+  }
+  if (justSent?.envelope === target.envelope) {
+    setLink('sent-link', 'See the payment', txUrl(justSent.hash));
+    $('share-link').textContent = location.href;
+    show('share');
+    scrollTo(0, 0);
+  }
   setLink('envelope', target.envelope, contractUrl(target.envelope));
   $('deadline').textContent = `${formatTime(target.terms.deadline)} (${new Date(target.terms.deadline * 1000).toLocaleString()} your time)`;
   $('refund').textContent = target.terms.refund;
@@ -112,6 +128,7 @@ async function openClaim(target: Claim): Promise<void> {
 async function refresh(target: Claim): Promise<void> {
   $('amount').textContent = '...';
   $('stamp-note').textContent = 'loading';
+  show('actions', false);
   $('state').classList.remove('problem');
   $('state').textContent = 'Reading the envelope from the network...';
   try {
@@ -122,6 +139,8 @@ async function refresh(target: Claim): Promise<void> {
     $('stamp-note').textContent = { claimable: 'ready to claim', refundable: 'expired', opened: 'already opened', empty: 'empty' }[now];
     $('state').textContent = describeState(state, target.terms.deadline);
     show('steps', now === 'claimable');
+    show('actions', now === 'claimable');
+    $('go-claim').textContent = `Claim ${formatXlm(state.balance)}`;
   } catch (error) {
     if (claim !== target) return;
     // Never looks like an empty envelope.
@@ -157,7 +176,7 @@ function showCommand(): void {
   if (!claim) return;
   const to = input('destination').value.trim();
   const shell = chosenShell();
-  $('command').textContent = signCommands(claimText(claimTextFor(claim, to, TESTNET)), fileName(claim, to))[shell];
+  $('command').textContent = signCommands(claimText(claimTextFor(claim, to, TESTNET)), fileName(claim, to), claim.login ? undefined : TEST_KEY)[shell];
   show('download-line', shell === 'file');
 }
 
@@ -200,12 +219,36 @@ async function submitClaim(): Promise<void> {
     progress.replaceChildren(done, link);
     show('valid', false);
     show('signature-form', false);
-    const state = await chain.envelopeState(signed.claim.envelope);
-    $('amount').textContent = formatXlm(state.balance);
+    show('actions', false);
     $('stamp-note').textContent = 'claimed';
     $('state').textContent = 'You claimed this envelope.';
   } catch (error) {
     progress.replaceChildren();
+    throw error;
+  }
+  // The money has moved. If this last look fails, the result above must stay.
+  $('amount').textContent = await chain.balance(signed.claim.envelope).then(formatXlm, () => '');
+}
+
+/** A claim signed with a key that is not on the list, to an address of the thief. */
+async function trySteal(): Promise<void> {
+  if (!claim) return;
+  const target = claim;
+  const result = $('steal-result');
+  result.replaceChildren('Making a key that is not theirs, and asking the contract...');
+  try {
+    const thief = Keypair.random();
+    const to = thief.publicKey();
+    const text = claimTextFor(target, to, TESTNET);
+    const signature = thief.sign(await signedBytes(claimText(text)));
+    const answer = await chain.simulateClaim({ claim: target, to, text, signature: { keyIndex: 0, signature } });
+    if (claim !== target) return;
+    if (answer.ok) throw new Error('the contract accepted a stranger');
+    const verdict = document.createElement('strong');
+    verdict.textContent = 'Rejected. ';
+    result.replaceChildren(verdict, `The contract answered ${answer.error}. The money is still in the envelope. This attempt was simulated on testnet, not written to the ledger; the demo in the repository writes it.`);
+  } catch (error) {
+    result.replaceChildren();
     throw error;
   }
 }
@@ -227,6 +270,8 @@ async function cachedLookup(login: string): Promise<Lookup> {
 async function lookUp(): Promise<void> {
   found = null;
   show('address-section', false);
+  show('try', false);
+  show('try-problem', false);
   $('address-result').replaceChildren();
   $('lookup').replaceChildren('Asking GitHub...');
   try {
@@ -237,12 +282,49 @@ async function lookUp(): Promise<void> {
     $('lookup').replaceChildren(verdict);
     if (person.status !== 'payable') return;
     found = person;
+    $('try-text').textContent = `Pay ${person.login} ${formatXlm(TEST_AMOUNT)} of test money, without asking them for an address.`;
+    show('try');
     $('lookup').append(`These ${person.keys.ed25519.length} key(s) count:`, list(await fingerprints(person.keys.ed25519)));
     show('address-section');
   } catch (error) {
     $('lookup').replaceChildren();
     throw error;
   }
+}
+
+let justSent: { envelope: string; hash: string } | null = null;
+
+/** Pays test XLM into a new envelope for these keys and opens it. */
+async function sendTest(login: string, keys: string[], progressId: string): Promise<void> {
+  const progress = $(progressId);
+  try {
+    progress.textContent = 'Creating a test account to send from...';
+    const sender = await chain.temporaryAccount();
+    const terms = checkTerms({ keys, refund: sender.publicKey(), deadline: (await chain.now()) + 24 * 3600 });
+    const envelope = envelopeAddress(terms, TESTNET.factory, TESTNET.networkPassphrase);
+    if (!(await chain.contractExists(TESTNET.factory))) throw new UserError('The factory contract is not on testnet any more. Nothing was sent.');
+    progress.textContent = `Sending ${formatXlm(TEST_AMOUNT)}. This usually takes a few seconds...`;
+    const receipt = await chain.pay(sender, envelope, TEST_AMOUNT);
+    justSent = { envelope, hash: receipt.hash };
+    location.hash = encodeClaim({ login, terms, envelope }, TESTNET);
+  } finally {
+    progress.replaceChildren();
+  }
+}
+
+async function sendToFound(): Promise<void> {
+  if (found) await sendTest(found.login, found.keys.ed25519, 'try-progress');
+}
+
+async function sendToTestKey(): Promise<void> {
+  const text = input('test-key').value;
+  if (/PRIVATE KEY/.test(text)) {
+    input('test-key').value = '';
+    throw new UserError('That is a PRIVATE key. Never paste it anywhere. Paste the line from the file that ends in .pub.');
+  }
+  const keys = parseKeys(text).ed25519;
+  if (!keys.length) throw new UserError('This is not an ed25519 public key. It is one line that starts with ssh-ed25519.');
+  await sendTest('', keys, 'test-key-progress');
 }
 
 async function showAddress(): Promise<void> {
@@ -300,12 +382,27 @@ document.querySelector<HTMLInputElement>(`input[value=${/Windows/.test(navigator
 onSubmit('lookup-form', 'lookup-problem', lookUp);
 onSubmit('address-form', 'address-problem', showAddress);
 onSubmit('link-form', 'link-problem', openLink);
+onSubmit('test-key-form', 'test-key-problem', sendToTestKey);
 onSubmit('destination-form', 'destination-problem', chooseDestination);
 onSubmit('signature-form', 'signature-problem', checkPasted);
 // A changed destination makes the text below it wrong, so hide it at once.
 input('destination').addEventListener('input', () => ['sign', 'finish', 'valid'].forEach((id) => show(id, false)));
 input('signature').addEventListener('input', () => show('valid', false));
 $('shells').addEventListener('change', showCommand);
+const onClick = (id: string, problemId: string, action: () => Promise<void>) =>
+  $(id).addEventListener('click', (e) => void attempt(problemId, e.currentTarget as HTMLButtonElement, action));
+onClick('try-send', 'try-problem', sendToFound);
+onClick('steal', 'steal-problem', trySteal);
+$('go-claim').addEventListener('click', () => {
+  $('steps').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  input('destination').focus({ preventScroll: true });
+});
+$('throwaway').addEventListener('click', () => {
+  // The secret key is dropped at once, so the test money ends there.
+  input('destination').value = Keypair.random().publicKey();
+  $<HTMLFormElement>('destination-form').requestSubmit();
+});
+$('copy-share').addEventListener('click', (e) => void copy(e.currentTarget as HTMLElement, $('share-link')));
 $('download').addEventListener('click', download);
 $('reload').addEventListener('click', () => claim && void refresh(claim));
 $('copy-command').addEventListener('click', (e) => void copy(e.currentTarget as HTMLElement, $('command')));
