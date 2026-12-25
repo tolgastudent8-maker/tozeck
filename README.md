@@ -1,8 +1,12 @@
 # Tozeck
 
+[![CI](https://github.com/tolgastudent8-maker/tozeck/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tolgastudent8-maker/tozeck/actions/workflows/ci.yml)
+
 **Pay a contributor in XLM by GitHub username. They claim it with the SSH key already on their profile. If nobody claims it, the money can go back to you.**
 
 For open source maintainers and sponsors who want to pay someone whose Stellar address they don't have.
+
+**[Try it with your own GitHub name](https://tolgastudent8-maker.github.io/tozeck/)** · [A claim on testnet](https://stellar.expert/explorer/testnet/tx/75c027f77a7940767d1a97fe22992c903dae93c7b4cc83b6020a05cd1b53efa9)
 
 ![A test payment on the web page: 5 XLM arrive in an envelope, a stranger's claim is rejected, the owner signs with ssh-keygen and gets the money](docs/claim.gif)
 
@@ -29,7 +33,7 @@ In under a minute the demo pays two envelopes, claims one and refunds the other.
 
 To run it with your own key: `npm run demo -- --me <your GitHub name> --key <path of your SSH key>`
 
-To try the web page, `npm run web` and open http://127.0.0.1:8080. Enter a GitHub name and send 5 test XLM, then claim them. Without an ed25519 key on GitHub, the page shows how to use a throwaway one.
+To try the web page, open https://tolgastudent8-maker.github.io/tozeck/, or run `npm run web` for the same page on your computer. Enter a GitHub name and send 5 test XLM, then claim them. Without an ed25519 key on GitHub, the page shows how to use a throwaway one.
 
 ## On the ledger
 

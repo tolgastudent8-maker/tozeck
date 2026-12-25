@@ -1,7 +1,7 @@
 {
   "network": "testnet",
   "factory": "CBUIJGOIBCLN7Z53R7GQGDUBMIFYAZIQ3LNQDCVKGO5LJMZFMXU7LIJO",
-  "site": null,
+  "site": "https://tolgastudent8-maker.github.io/tozeck/",
   "name": "tozeck",
   "envelopeWasmSha256": "34ee949b1233470b1b02ac60f9855b8eb810bb5c367661292a91ed941c9ee080",
   "factoryWasmSha256": "3bfa7beafd41b4e521dca46dc58950fc63c27fbafe314848a4594f8f863c8d90",
