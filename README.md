@@ -90,6 +90,13 @@ What Stellar contributes: contracts can verify ed25519 signatures natively, a co
 
 The web page in `web/` is static and has no server of its own. It never asks for a secret key and loads no scripts from elsewhere. It sends test money only; to send from your own account, use the command line.
 
+## Design decisions
+
+- **Why an SSH key?** Many developers already have one on their GitHub profile. It lets them prove who they are without signing up for anything.
+- **Why can't the sender cancel?** Otherwise the sender could take the money back while the recipient is claiming it. This way the recipient knows it stays there until the deadline.
+- **Why does the factory compute the address?** The address follows from the keys, the refund address and the deadline. Whoever changes one of them gets a different address, not the money in this envelope.
+- **Why not turn the SSH key into a Stellar account?** Both use ed25519, so it is possible. But the recipient would have to load their private SSH key into a wallet to use the money. Here it stays where it is.
+
 ## Similar projects
 
 Pages read on 19 and 25 December 2026.
