@@ -32,6 +32,7 @@ function setup(t: TestContext, overrides: Partial<SendDeps> = {}) {
     deployment: TESTNET,
     now: async () => NOW,
     accountExists: async () => true,
+    contractExists: async () => true,
     pay: async (_from: Keypair, to: string, amount: bigint, beforeSend: (hash: string) => void) => {
       beforeSend('ab'.repeat(32));
       log.push(`paid ${amount} to ${to}, record ${records()[0].status}`);
@@ -123,6 +124,28 @@ test('send: an unknown outcome is not retried and keeps the link and the transac
   assert.equal(record.transaction, 'cd'.repeat(32));
   assert.ok(decodeClaim(record.link, TESTNET));
   assert.ok(s.log.some((l) => l.includes('status')));
+});
+
+test('send: no factory contract on the network, no payment', async (t) => {
+  const s = setup(t);
+  s.chain.contractExists = async () => false;
+  await assert.rejects(s.run(), /factory contract .* is not on testnet. Nothing was sent/);
+  assert.equal(s.paid().length, 0);
+});
+
+test('send: shows the link even if the record cannot be updated after paying', async (t) => {
+  const s = setup(t);
+  const pay = s.chain.pay;
+  s.chain.pay = async (...args) => {
+    const receipt = await pay(...args);
+    rmSync(s.recordsDir, { recursive: true });
+    return receipt;
+  };
+  const claim = await s.run();
+  assert.equal(s.paid().length, 1);
+  const link = s.log.find((l) => l.includes('claim='))!;
+  assert.deepEqual(decodeClaim(/\S*claim=\S+/.exec(link)![0], TESTNET), claim);
+  assert.ok(s.log.some((l) => l.includes('could not be updated')));
 });
 
 test('send: refuses small amounts and a refund address that does not exist', async (t) => {

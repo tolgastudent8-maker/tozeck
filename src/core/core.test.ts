@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -133,6 +134,9 @@ test('recorded signatures: this code computes the address and text the contract 
     const f = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
     const terms = { keys: f.keys, refund: f.refund, deadline: Number(f.deadline) };
     assert.equal(envelopeAddress(terms, f.factory, f.networkPassphrase), f.envelope);
+    if (!f.textSha256) continue;
+    const text = claimText({ networkPassphrase: f.networkPassphrase, envelope: f.envelope, token: f.token, to: f.to });
+    assert.equal(createHash('sha256').update(text).digest('hex'), f.textSha256);
   }
 });
 

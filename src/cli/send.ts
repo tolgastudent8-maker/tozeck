@@ -1,6 +1,6 @@
 import { type Keypair, StrKey } from '@stellar/stellar-sdk';
 import { MIN_AMOUNT, formatXlm, parseXlm } from '../core/amount.ts';
-import { type Chain, UnknownOutcomeError, contractUrl, txUrl } from '../core/chain.ts';
+import { type Chain, type Receipt, UnknownOutcomeError, contractUrl, txUrl } from '../core/chain.ts';
 import { UserError } from '../core/errors.ts';
 import { LOOKUP_TEXT, type Lookup } from '../core/github.ts';
 import { fingerprint } from '../core/keys.ts';
@@ -66,6 +66,10 @@ export async function send(options: SendOptions, deps: SendDeps): Promise<Claim>
   const now = await chain.now();
   const terms = checkTermsBeforePaying({ keys: person.keys.ed25519, refund, deadline: parseDeadline(options, now) }, now);
   const { factory, networkPassphrase } = chain.deployment;
+  // Without the factory the money could be neither claimed nor refunded.
+  if (!(await chain.contractExists(factory))) {
+    throw new UserError(`The factory contract ${factory} is not on ${chain.deployment.network}. Nothing was sent.`);
+  }
   const claim: Claim = { login: person.login, terms, envelope: envelopeAddress(terms, factory, networkPassphrase) };
   const link = claimLink(claim, chain.deployment);
 
@@ -104,19 +108,29 @@ export async function send(options: SendOptions, deps: SendDeps): Promise<Claim>
     record.transaction = hash;
     file = createRecord(record, deps.recordsDir);
   };
+  // The money may be gone already, so a full disk must not hide the link or the real error.
+  const mark = (status: PaymentRecord['status']) => {
+    try {
+      updateRecord(file, { ...record, status });
+    } catch {
+      print(`\nWarning: ${file} could not be updated and still says "sending".`);
+    }
+  };
+  let receipt: Receipt;
   try {
-    const receipt = await chain.pay(sender, claim.envelope, amount, save);
-    updateRecord(file, { ...record, status: 'paid' });
-    print(`\nSent ${formatXlm(amount)} (network fee ${formatXlm(receipt.fee)}).`);
-    print(`  ${txUrl(receipt.hash)}`);
-    print(`  ${contractUrl(claim.envelope)}`);
+    receipt = await chain.pay(sender, claim.envelope, amount, save);
   } catch (error) {
     const unknown = error instanceof UnknownOutcomeError;
-    if (file) updateRecord(file, { ...record, status: unknown ? 'unknown' : 'failed' });
+    if (file) mark(unknown ? 'unknown' : 'failed');
     if (unknown) print(`\nThe details are saved in ${file}. Check with: node src/cli.ts status "${link}"`);
     throw error;
   }
-  print(`\nGive this claim link to ${person.login}. Nobody is notified automatically:\n\n${link}\n`);
+  print(`\nSent ${formatXlm(amount)} (network fee ${formatXlm(receipt.fee)}).`);
+  print(`  ${txUrl(receipt.hash)}`);
+  print(`  ${contractUrl(claim.envelope)}`);
+  print(`\nGive this claim link to ${person.login}, for example in a comment on their pull request.`);
+  print(`Only their SSH key can open it:\n\n${link}\n`);
+  mark('paid');
   print(`A copy is in ${file}.`);
   print('If both the link and that file are lost, the money can be neither claimed nor refunded.');
   return claim;

@@ -21,18 +21,22 @@ const chain = new Chain(TESTNET, process.env['STELLAR_RPC_URL'] || undefined);
 const folder = mkdtempSync(path.join(tmpdir(), 'ssh envelope é2e '));
 const key = temporaryKey();
 
+const senderFile = path.join(folder, 'sender.secret');
+
 const cli = (...args: string[]) =>
   new Promise<{ code: number; text: string }>((resolve) => {
-    execFile(process.execPath, [CLI, ...args], { encoding: 'utf8' }, (error, stdout, stderr) =>
+    const env = args[0] === 'send' ? { ...process.env, STELLAR_SENDER_SECRET_FILE: senderFile } : process.env;
+    execFile(process.execPath, [CLI, ...args], { env, encoding: 'utf8' }, (error, stdout, stderr) =>
       resolve({ code: error ? Number(error.code) : 0, text: stdout + stderr }),
     );
   });
 
-async function expect(name: string, args: string[], code: number, pattern: RegExp): Promise<void> {
+async function expect(name: string, args: string[], code: number, pattern: RegExp): Promise<string> {
   const result = await cli(...args);
   assert.equal(result.code, code, `${name}: ${result.text}`);
   assert.match(result.text, pattern, name);
   console.log(`ok  ${name}\n      ${result.text.trim().split('\n').at(-1)?.trim()}`);
+  return result.text;
 }
 
 async function envelope(seconds: number): Promise<{ claim: Claim; link: string; refund: string; pay: (stroops: bigint) => Promise<unknown> }> {
@@ -87,6 +91,20 @@ async function expire(): Promise<void> {
   await expect('refund: again', ['refund', e.link], 1, /already claimed or refunded/);
 }
 
+/** Pays a real GitHub user, who is not told about it, and takes the money back afterwards. */
+async function sendToGitHubUser(): Promise<void> {
+  const people = await expect('check: a repository', ['check', 'stellar/stellar-cli'], 0, /can be paid:/);
+  const login = process.env['E2E_GITHUB_USER'] || /can be paid:\s+([A-Za-z0-9-]+)/.exec(people)![1]!;
+  await expect('check: one user', ['check', login], 0, /can be paid/);
+  await expect('send: set up an account', ['send', '--setup', senderFile], 0, /10,000 test XLM/);
+  const until = (await chain.now()) + 30;
+  const sent = await expect('send', ['send', login, '5', '--until', new Date(until * 1000).toISOString().replace('.000Z', 'Z'), '--yes'], 0, /Sent 5 XLM/);
+  const link = /\S*#claim=\S+/.exec(sent)![0];
+  await expect('status: sent to a GitHub user', ['status', link], 0, /It holds 5 XLM/);
+  while ((await chain.now()) < until) await sleep(2000);
+  await expect('refund: sent to a GitHub user', ['refund', link], 0, /Refunded to G/);
+}
+
 async function outage(): Promise<void> {
   const e = await envelope(3600);
   const result = await new Promise<string>((resolve) => {
@@ -99,7 +117,7 @@ async function outage(): Promise<void> {
 }
 
 try {
-  await Promise.all([claimToNewAccount(), submitForSomeoneElse(), tooSmallForNewAccount(), expire(), outage()]);
+  await Promise.all([claimToNewAccount(), submitForSomeoneElse(), tooSmallForNewAccount(), expire(), sendToGitHubUser(), outage()]);
   console.log('\nAll command checks passed on testnet.');
 } finally {
   key.remove();

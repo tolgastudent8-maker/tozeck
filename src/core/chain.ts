@@ -79,6 +79,10 @@ export class Chain {
     return { balance, opened: entries.entries.length > 0, now };
   }
 
+  async contractExists(id: string): Promise<boolean> {
+    return (await this.#rpc(() => this.server.getLedgerEntries(new Contract(id).getFootprint()))).entries.length > 0;
+  }
+
   /** XLM held by an account or a contract. A missing account holds nothing. */
   async balance(address: string): Promise<bigint> {
     if (!StrKey.isValidContract(address) && !(await this.accountExists(address))) return 0n;
@@ -118,6 +122,27 @@ export class Chain {
   async claim(feePayer: Keypair, signed: SignedClaim): Promise<Receipt> {
     await this.checkDestination(signed.to, (await this.envelopeState(signed.claim.envelope)).balance);
     return this.#send(feePayer, new Contract(this.deployment.factory).call('claim', ...this.#claimArgs(signed)));
+  }
+
+  /**
+   * Puts a claim on the ledger that the contract has to refuse, and returns its transaction.
+   * Simulation would stop it before that, so it borrows the resources of the genuine claim.
+   */
+  async sendRefusedClaim(feePayer: Keypair, genuine: SignedClaim, forged: SignedClaim): Promise<string> {
+    const factory = new Contract(this.deployment.factory);
+    const draft = async (signed: SignedClaim) =>
+      this.#build(await this.#rpc(() => this.server.getAccount(feePayer.publicKey())), factory.call('claim', ...this.#claimArgs(signed)));
+    const allowed = await draft(genuine);
+    const simulated = await this.#rpc(() => this.server.simulateTransaction(allowed));
+    if (rpc.Api.isSimulationError(simulated)) throw rejected(simulated.error);
+    const tx = rpc.assembleTransaction(await draft(forged), simulated).build();
+    tx.sign(feePayer);
+    const hash = toHex(tx.hash());
+    const sent = await this.#rpc(() => this.server.sendTransaction(tx));
+    if (sent.status === 'ERROR') throw new ServiceError('The network did not take the transaction, so it says nothing about the contract. Try again.');
+    const seen = await this.server.pollTransaction(hash, { attempts: 30 });
+    if (seen.status !== 'FAILED') throw new ServiceError(`Expected a refusal on the ledger, but got ${seen.status}: ${txUrl(hash)}`);
+    return hash;
   }
 
   refund(feePayer: Keypair, terms: Terms): Promise<Receipt> {
@@ -190,7 +215,8 @@ export class Chain {
     // is not a failure to pay. The same signed transaction can safely be sent twice.
     for (let attempt = 0; attempt < 5; attempt++) {
       const sent = await this.server.sendTransaction(tx).catch(() => null);
-      if (sent?.status === 'ERROR') throw new UserError(`The network refused the transaction before running it: ${txUrl(hash)}`);
+      // Only the first answer proves that it never ran. A later one may refuse a second copy.
+      if (sent?.status === 'ERROR' && attempt === 0) throw new UserError(`The network refused the transaction before running it: ${txUrl(hash)}`);
       if (sent && sent.status !== 'TRY_AGAIN_LATER') break;
       await sleep(2000);
     }

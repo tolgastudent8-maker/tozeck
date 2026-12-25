@@ -15,6 +15,7 @@ import { lookup } from './core/github.ts';
 const HELP = `${NAME}: send XLM to a GitHub user, who claims it with an SSH key. Stellar testnet only.
 
   node src/cli.ts demo                            run everything once on testnet
+        --me <your GitHub name> --key <path>      the same with your own SSH key
   node src/cli.ts check <user | owner/repo>       who can be paid (read only)
   node src/cli.ts send <user> <amount>            pay; prints a claim link
         --refund <address>                        default: the sending account

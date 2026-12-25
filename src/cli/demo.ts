@@ -83,17 +83,18 @@ export async function demo({ me, key }: DemoOptions, chain: Chain): Promise<void
   const armored = signText(signingKey, claimText(text), { interactive: Boolean(me) });
   const signed = await signedClaim(main, recipient, armored, chain.deployment);
 
-  step('Three attempts to cheat, sent straight to the contract (simulated, not written to the ledger)');
+  step('Three attempts to cheat, sent straight to the contract. The network records each refusal');
   const raw = (body: string, path: string) => parseSignature(signText(path, body, { interactive: false })).signature;
   const withSignature = (signature: Uint8Array): SignedClaim => ({ ...signed, signature: { ...signed.signature, signature } });
   const stranger = newKey();
   const control = await chain.simulateClaim(signed);
   if (!control.ok) throw new Error(`the genuine claim does not simulate: ${control.error}`);
-  await mustFail('changed destination', chain, { ...signed, to: anyone.publicKey() });
-  await mustFail('another SSH key', chain, withSignature(raw(claimText(text), stranger.path)));
+  const refuse = (name: string, forged: SignedClaim) => mustFail(name, chain, anyone, signed, forged);
+  await refuse('changed destination', { ...signed, to: anyone.publicKey() });
+  await refuse('another SSH key', withSignature(raw(claimText(text), stranger.path)));
   const otherText = claimText(claimTextFor(unclaimed, recipient, chain.deployment));
   if (me) print('  SKIPPED   signature for another envelope (would need a second signature from your key)');
-  else await mustFail("another envelope's signature", chain, withSignature(raw(otherText, signingKey)));
+  else await refuse("another envelope's signature", withSignature(raw(otherText, signingKey)));
   const untouched = await chain.balance(main.envelope);
   if (untouched !== AMOUNT) throw new Error('the envelope balance changed');
   print(`  envelope still holds ${formatXlm(untouched)}`);
@@ -124,11 +125,13 @@ export async function demo({ me, key }: DemoOptions, chain: Chain): Promise<void
   step('Done. Everything above ran on Stellar testnet just now.');
 }
 
-async function mustFail(name: string, chain: Chain, attempt: SignedClaim): Promise<void> {
-  const result = await chain.simulateClaim(attempt);
+/** Simulation tells the reason. The transaction after it is the proof. */
+async function mustFail(name: string, chain: Chain, payer: Keypair, genuine: SignedClaim, forged: SignedClaim): Promise<void> {
+  const result = await chain.simulateClaim(forged);
   if (result.ok) throw new Error(`"${name}" was accepted`);
   if (!result.error.startsWith('Error(Crypto')) throw new Error(`"${name}" failed for another reason: ${result.error}`);
-  print(`  REJECTED  ${name.padEnd(30)} ${result.error}`);
+  const hash = await chain.sendRefusedClaim(payer, genuine, forged);
+  print(`  REJECTED  ${name.padEnd(30)} ${result.error}\n            ${txUrl(hash)}`);
 }
 
 /** Without a key path, only show what would be signed. Nothing is sent. */
