@@ -17,7 +17,7 @@ Send XLM to a GitHub user. They claim it with the SSH key they already have, wit
   recipient now exists and has 5 XLM (1 XLM of it is the reserve of a new account)
 ```
 
-## Try it
+## How to run
 
 You need Node 22.18 or newer and `ssh-keygen` (part of OpenSSH). Rust and the Stellar CLI are not needed.
 
@@ -115,12 +115,13 @@ Measured on testnet on 19 December 2026 with this deployment.
 
 ## Similar projects
 
-Pages read on 19 December 2026.
+Pages read on 19 and 25 December 2026.
 
 | project | what it does | difference |
 |---|---|---|
 | [Fluence developer rewards](https://gist.github.com/folex/1323bcf2dd12d002916316cad466d519) | encrypts the key of a temporary Ethereum wallet to a person's GitHub SSH keys; they decrypt it and claim with a Merkle proof | there the SSH key decrypts; here it signs, the contract verifies that signature, and the address follows from the keys |
 | [Drips](https://docs.drips.network/get-support/claim-your-repository/) | holds money for a repository until its maintainers claim it | claiming there needs an Ethereum wallet, a `FUNDING.json` file in the repository and some ETH for the fee |
+| [Anyway](https://github.com/Shelflife-NG/send-anyway) and [LiXi](https://github.com/Tizun71/LiXi), also on Stellar and in this hackathon | send money with a claim link, to an email address or to whoever holds the link | here the link alone opens nothing; the claim needs a signature from an SSH key on the GitHub profile |
 
 We did not search everywhere, so there may be others.
 
