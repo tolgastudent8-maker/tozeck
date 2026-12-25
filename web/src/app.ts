@@ -273,6 +273,7 @@ async function lookUp(): Promise<void> {
   show('try', false);
   show('try-problem', false);
   $('address-result').replaceChildren();
+  $('lookup-keys').replaceChildren();
   $('lookup').replaceChildren('Asking GitHub...');
   try {
     const person = await cachedLookup(input('name').value.trim());
@@ -284,7 +285,7 @@ async function lookUp(): Promise<void> {
     found = person;
     $('try-text').textContent = `Pay ${person.login} ${formatXlm(TEST_AMOUNT)} of test money, without asking them for an address.`;
     show('try');
-    $('lookup').append(`These ${person.keys.ed25519.length} key(s) count:`, list(await fingerprints(person.keys.ed25519)));
+    $('lookup-keys').append(`These ${person.keys.ed25519.length} key(s) count:`, list(await fingerprints(person.keys.ed25519)));
     show('address-section');
   } catch (error) {
     $('lookup').replaceChildren();
